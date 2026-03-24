@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "frogger"
+version = "0.1.0"
+description = "GlassFrog API v3 CLI, SDK, and MCP server"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.0",
+    "click>=8.0",
+    "fastmcp>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-httpx>=0.30",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+frogger = "frogger_cli.main:cli"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/glassfrog", "src/frogger_cli", "src/glassfrog_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "integration: marks tests that hit the live GlassFrog API",
+]

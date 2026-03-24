@@ -30,12 +30,11 @@ def assignments() -> None:
 
 
 @assignments.command("list")
-@click.option("--circle-id", type=int, default=None, help="Filter by circle ID")
 @click.option("--person-id", type=int, default=None, help="Filter by person ID")
 @pass_ctx
-def list_cmd(ctx, circle_id: int | None, person_id: int | None) -> None:
+def list_cmd(ctx, person_id: int | None) -> None:
     """List all assignments."""
-    results = list_assignments(ctx.client, circle_id=circle_id, person_id=person_id)
+    results = list_assignments(ctx.client, person_id=person_id)
     rows = [_flatten_assignment(r.model_dump()) for r in results]
     if ctx.use_json:
         click.echo(format_json(rows))
