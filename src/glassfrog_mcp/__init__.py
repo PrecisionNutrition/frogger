@@ -1,0 +1,1 @@
+"""GlassFrog MCP server package."""
