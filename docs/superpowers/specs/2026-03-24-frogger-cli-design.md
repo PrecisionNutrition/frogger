@@ -39,6 +39,8 @@ The primary use case is managing Holacracy governance at Precision Nutrition's "
 
 *\* = requires `--force`, automatically backs up before executing*
 
+Resources with no create/update/delete (circles, roles, policies, domains) are read-only in the upstream GlassFrog API — not a limitation of this project.
+
 ### Query Filters
 
 Most list endpoints support `circle_id` filtering. Assignments also support `person_id`. People support `circle_id`.
@@ -119,10 +121,12 @@ class GlassFrogClient:
     def delete(self, path: str) -> None: ...
 ```
 
-- Uses `httpx` for HTTP
+- Uses `httpx` for HTTP with configurable timeout (default 30s)
 - Auth via `X-Auth-Token` header
 - Raises typed exceptions: `GlassFrogAuthError`, `GlassFrogNotFoundError`, `GlassFrogAPIError`
 - Immutable — configuration set at construction, never mutated
+- Retry with exponential backoff (3 attempts, 1s/2s/4s) on 429 and 5xx responses
+- Auto-pagination: list methods follow pages transparently, returning all results
 
 ### `models.py`
 
@@ -155,7 +159,7 @@ Each module in `resources/` exposes functions taking a client:
 
 ```python
 # Example: resources/circles.py
-def list_circles(client: GlassFrogClient) -> list[Circle]: ...
+def list_circles(client: GlassFrogClient, circle_id: int | None = None) -> list[Circle]: ...
 def get_circle(client: GlassFrogClient, circle_id: int) -> Circle: ...
 
 # Example: resources/people.py
@@ -169,9 +173,10 @@ def delete_person(client: GlassFrogClient, person_id: int, force: bool = False) 
 
 Delete functions always:
 1. Fetch the full record
-2. Save it via `backup.backup_record()`
-3. Only execute DELETE if `force=True`
-4. Return the backed-up record
+2. Save it via `backup.backup_record()` (mandatory — cannot be skipped)
+3. If `force=False`: raise `DeleteRequiresForceError` with the record data attached
+4. If `force=True`: execute DELETE
+5. Return the backed-up record
 
 ### `backup.py`
 
@@ -190,7 +195,9 @@ def backup_full(client: GlassFrogClient) -> Path:
 
 ```
 --json          Machine-readable JSON output
---no-backup     Skip backup prompt on write operations
+--no-backup     Skip the full-backup prompt on write operations (per-record backup on delete is ALWAYS mandatory)
+--dry-run       Show what would happen without executing (write/delete operations only)
+--verbose       Show HTTP request/response details for debugging
 --api-key TEXT  Override API key
 ```
 
@@ -261,6 +268,10 @@ Generates a markdown file at `./proposals/YYYY-MM-DD-<slug>.md` containing:
 
 `glassfrog_{resource}_{action}` — e.g., `glassfrog_circles_list`, `glassfrog_people_get`
 
+### Client Management
+
+The MCP server creates a single `GlassFrogClient` instance on first tool call and caches it for the process lifetime. The API key is read once from `~/.config/glassfrog/api_key.txt`.
+
 ### Tool Registration
 
 ```python
@@ -269,8 +280,18 @@ mcp = FastMCP("glassfrog")
 @mcp.tool()
 def glassfrog_circles_list(circle_id: int | None = None) -> list[dict]:
     """List all circles, optionally filtered by parent circle_id."""
-    client = get_client()
+    client = get_client()  # cached singleton
     return [c.model_dump() for c in circles.list_circles(client, circle_id=circle_id)]
+
+@mcp.tool()
+def glassfrog_people_get(person_id: int | None = None, email: str | None = None) -> dict:
+    """Get a person by ID or email. Provide exactly one."""
+    client = get_client()
+    if email:
+        person = people.get_person_by_email(client, email)
+    else:
+        person = people.get_person(client, person_id)
+    return person.model_dump()
 ```
 
 ### Write Tool Safety
