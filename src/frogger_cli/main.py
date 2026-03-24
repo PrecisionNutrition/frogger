@@ -49,6 +49,13 @@ def cli(
             fctx.client = GlassFrogClient.from_key_file()
         except FileNotFoundError:
             pass  # Will fail when command runs if client is needed
+    if verbose and fctx.client is not None:
+        import httpx
+        import logging
+
+        logging.basicConfig(level=logging.DEBUG)
+        logging.getLogger("httpx").setLevel(logging.DEBUG)
+        logging.getLogger("httpcore").setLevel(logging.DEBUG)
     ctx.obj = fctx
 
 

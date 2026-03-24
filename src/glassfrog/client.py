@@ -65,6 +65,18 @@ class GlassFrogClient:
     def timeout(self) -> float:
         return self._timeout
 
+    # ── Lifecycle ──────────────────────────────────────────────────
+
+    def close(self) -> None:
+        """Close the underlying HTTP client."""
+        self._http.close()
+
+    def __enter__(self) -> GlassFrogClient:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
     # ── Construction helpers ─────────────────────────────────────
 
     @classmethod

@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
+from glassfrog.exceptions import GlassFrogAuthError
+
 if TYPE_CHECKING:
     from glassfrog.client import GlassFrogClient
 
@@ -24,8 +26,10 @@ _RESOURCE_ENDPOINTS = (
     "checklist_items",
     "custom_fields",
     "policies",
+    "domains",
     "actions",
-    "triggers",
+    "tensions",
+    "proposals",
 )
 
 
@@ -61,8 +65,10 @@ def backup_full(client: GlassFrogClient) -> Path:
     for endpoint in _RESOURCE_ENDPOINTS:
         try:
             response = client.get(f"/{endpoint}")
+        except GlassFrogAuthError:
+            raise  # Auth errors should not be silently swallowed
         except Exception:
-            # Skip resources that fail (e.g., permissions)
+            # Skip resources that fail (e.g., endpoint not available)
             continue
 
         dest = dest_dir / f"{endpoint}.json"
