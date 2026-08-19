@@ -6,11 +6,28 @@ Manage Holacracy governance — circles, roles, people, policies, and more — f
 
 ## Install
 
+### Homebrew (recommended)
+
+```bash
+brew install precisionnutrition/tap/frogger
+```
+
+### uv or pipx
+
+```bash
+uv tool install frogger-cli
+# or
+pipx install frogger-cli
+```
+
+Both install the `frogger` command. The MCP server ships in the same package.
+
+## Development install
+
 ```bash
 git clone git@github.com:PrecisionNutrition/frogger.git
 cd frogger
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+uv sync --extra dev
 ```
 
 ## API Key Setup
@@ -141,6 +158,8 @@ for policy in policies.list_policies(client, circle_id=272):
 ## MCP Server
 
 Expose GlassFrog as tools for Claude and other AI agents.
+
+Installed via Homebrew or pipx? Run the MCP server without a checkout: `uvx --from frogger-cli python -m glassfrog_mcp`.
 
 ### Claude Code
 
