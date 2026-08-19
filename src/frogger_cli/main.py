@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+from importlib import metadata
+
 import click
 
 from glassfrog.client import GlassFrogClient
+
+try:
+    __version__ = metadata.version("frogger-cli")
+except metadata.PackageNotFoundError:  # running from a source tree without install
+    __version__ = "0.0.0+dev"
 
 
 class FroggerContext:
@@ -22,6 +29,7 @@ pass_ctx = click.make_pass_decorator(FroggerContext, ensure=True)
 
 
 @click.group()
+@click.version_option(version=__version__, prog_name="frogger")
 @click.option("--json", "use_json", is_flag=True, help="Output as JSON")
 @click.option("--no-backup", is_flag=True, help="Skip full-backup prompt on writes")
 @click.option("--dry-run", is_flag=True, help="Show what would happen without executing")
